@@ -12,9 +12,23 @@ export function lerDinheiro(texto: string): number | null {
 
 /** Guarda só DDD + número (10 ou 11 dígitos). Retorna null se inválido. */
 export function lerTelefone(texto: string): string | null {
+  if (/[^\d\s()+-]/.test(texto)) return null;
   let d = texto.replace(/\D/g, "");
   if (d.length >= 12 && d.startsWith("55")) d = d.slice(2);
-  return d.length === 10 || d.length === 11 ? d : null;
+  return /^[1-9]{2}\d{8,9}$/.test(d) ? d : null;
+}
+
+/** Celular: 11 dígitos, com o 9 depois do DDD. */
+export function lerCelular(texto: string): string | null {
+  const d = lerTelefone(texto);
+  return d && /^\d{2}9\d{8}$/.test(d) ? d : null;
+}
+
+/** Nome de pessoa ou cidade: letras, espaços, ponto, apóstrofo e hífen. */
+export function lerNome(texto: string): string | null {
+  const nome = texto.trim().replace(/\s+/g, " ");
+  const valido = nome.length <= 60 && /^\p{L}[\p{L}\p{M} .'’-]+$/u.test(nome);
+  return valido ? nome : null;
 }
 
 export function telefone(digitos: string): string {

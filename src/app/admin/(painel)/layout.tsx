@@ -16,9 +16,13 @@ export default async function Painel({ children }: { children: ReactNode }) {
 
   return (
     <>
-      <header className="topo">
+      <header className="barra">
         <div>
-          <span className="marca">{config.nome_barbearia}</span>
+          <img src="/logo.jpg" alt="" width={58} height={58} />
+          <span className="titulo">
+            <small>Painel</small>
+            {config.nome_barbearia}
+          </span>
           <form action={sair}>
             <button className="botao pequeno">Sair</button>
           </form>

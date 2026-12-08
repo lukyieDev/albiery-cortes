@@ -1,4 +1,5 @@
 import { ActionForm } from "@/components/ActionForm";
+import { Campo } from "@/components/Campo";
 import type { Servico } from "@/lib/agenda";
 import { exigirAdmin } from "@/lib/auth";
 import { consultar } from "@/lib/db";
@@ -8,14 +9,14 @@ import { excluirServico, salvarServico } from "../../actions";
 function Campos({ servico }: { servico?: Servico }) {
   return (
     <>
-      <label>Nome<input name="nome" defaultValue={servico?.nome} placeholder="Corte masculino" required maxLength={60} /></label>
+      <label>Nome<Campo name="nome" mascara="texto" defaultValue={servico?.nome} placeholder="Corte masculino" required /></label>
       <label>
         Descrição (o cliente vê ao escolher)
         <textarea name="descricao" rows={2} defaultValue={servico?.descricao} maxLength={200} placeholder="Máquina e tesoura, com acabamento" />
       </label>
       <label>
         Preço (R$)
-        <input name="preco" inputMode="decimal" defaultValue={servico ? (servico.preco / 100).toFixed(2).replace(".", ",") : ""} placeholder="35,00" required />
+        <Campo name="preco" mascara="dinheiro" defaultValue={servico ? String(servico.preco) : ""} placeholder="35,00" required />
       </label>
     </>
   );

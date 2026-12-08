@@ -7,10 +7,13 @@ Next.js + SQLite ([Turso](https://turso.tech) em produção, arquivo `local.db` 
 ## Como funciona
 
 **Cliente** (`/`)
-1. Escolhe serviço, dia e horário, e informa nome e WhatsApp.
-2. O horário fica reservado (30 minutos por padrão) enquanto paga o Pix pelo QR Code ou Copia e Cola.
-3. Envia o comprovante pelo WhatsApp.
-4. Consulta o cartão fidelidade em `/fidelidade`.
+1. Entra com o número do celular. Na primeira vez informa o nome, e já ganha o cartão fidelidade.
+2. Vê os horários marcados e escolhe serviço, dia e horário.
+3. O horário fica reservado (30 minutos por padrão) enquanto paga o Pix pelo QR Code ou Copia e Cola.
+4. Envia o comprovante pelo WhatsApp.
+
+A entrada do cliente **não tem senha nem código de confirmação**: quem souber o número de outra pessoa vê o primeiro
+nome, os horários e o cartão dela. Para fechar isso seria preciso enviar um código por SMS ou WhatsApp.
 
 **Barbeiro** (`/admin`)
 - **Pendentes:** confere o comprovante e confirma o pagamento (ou usa o corte grátis do cliente).

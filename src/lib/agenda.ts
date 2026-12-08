@@ -186,6 +186,11 @@ export async function confirmarComGratis(id: number): Promise<boolean> {
   return confirmado.rowsAffected === 1;
 }
 
+/** O barbeiro encerra o atendimento sem esperar o horário acabar. */
+export async function finalizar(id: number): Promise<void> {
+  await executar("UPDATE agendamentos SET status = 'finalizado' WHERE id = ? AND status = 'agendado'", [id]);
+}
+
 /** Cancela e, se era um corte grátis, devolve o benefício ao cliente. */
 export async function cancelar(id: number): Promise<void> {
   await (await db()).batch(
@@ -202,6 +207,21 @@ export async function cancelar(id: number): Promise<void> {
     ],
     "write",
   );
+}
+
+/** Horários em aberto e os últimos atendimentos de um cliente. */
+export async function doCliente(telefone: string): Promise<{ abertos: Agendamento[]; anteriores: Agendamento[] }> {
+  const [abertos, anteriores] = await Promise.all([
+    consultar<Agendamento>(
+      "SELECT * FROM agendamentos WHERE telefone = ? AND status IN ('pendente','agendado') ORDER BY data, inicio",
+      [telefone],
+    ),
+    consultar<Agendamento>(
+      "SELECT * FROM agendamentos WHERE telefone = ? AND status = 'finalizado' ORDER BY data DESC, inicio DESC LIMIT 10",
+      [telefone],
+    ),
+  ]);
+  return { abertos, anteriores };
 }
 
 export async function porToken(token: string): Promise<Agendamento | undefined> {

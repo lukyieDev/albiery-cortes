@@ -8,12 +8,17 @@ import { encerrarSessao, entrarComSenha, exigirAdmin } from "@/lib/auth";
 import { gravarConfig } from "@/lib/config";
 import { consultar, db, executar } from "@/lib/db";
 import * as fidelidade from "@/lib/fidelidade";
-import { lerDinheiro, lerTelefone } from "@/lib/formato";
+import { lerCelular, lerDinheiro, lerNome, lerTelefone } from "@/lib/formato";
 import { normalizarChave, type TipoChave } from "@/lib/pix";
-import { dataValida, lerHora } from "@/lib/tempo";
+import { agora, dataValida, lerHora, somarDias } from "@/lib/tempo";
 
 const texto = (dados: FormData, campo: string, max = 80) => String(dados.get(campo) ?? "").trim().slice(0, max);
 const id = (dados: FormData) => Number(dados.get("id"));
+/** Datas que o painel aceita: de hoje até um ano à frente. */
+function dataFutura(data: string): boolean {
+  const hoje = agora().data;
+  return dataValida(data) && data >= hoje && data <= somarDias(hoje, 365);
+}
 
 /** Exige login, executa e atualiza as telas do painel. */
 async function comoAdmin(tarefa: () => Promise<Resposta | void>): Promise<Resposta> {
@@ -49,15 +54,19 @@ export async function cancelarAgendamento(_: Resposta, dados: FormData): Promise
   return comoAdmin(() => agenda.cancelar(id(dados)));
 }
 
+export async function finalizarAgendamento(_: Resposta, dados: FormData): Promise<Resposta> {
+  return comoAdmin(() => agenda.finalizar(id(dados)));
+}
+
 export async function novoAgendamento(_: Resposta, dados: FormData): Promise<Resposta> {
   return comoAdmin(async () => {
-    const nome = texto(dados, "nome", 60);
-    const telefone = lerTelefone(texto(dados, "telefone"));
+    const nome = lerNome(texto(dados, "nome", 60));
+    const telefone = lerCelular(texto(dados, "telefone"));
     const data = texto(dados, "data");
     const inicio = lerHora(texto(dados, "hora"));
     const [servico] = await consultar<agenda.Servico>("SELECT * FROM servicos WHERE id = ?", [Number(dados.get("servico"))]);
-    if (!nome || !telefone) return { erro: "Informe nome e WhatsApp com DDD." };
-    if (!servico || !dataValida(data) || inicio === null) return { erro: "Informe serviço, data e hora." };
+    if (!nome || !telefone) return { erro: "Informe o nome (só letras) e um celular com DDD." };
+    if (!servico || !dataFutura(data) || inicio === null) return { erro: "Informe serviço, data (de hoje em diante) e hora." };
     if (!(await agenda.agendarDireto({ nome, telefone, servico, data, inicio }))) {
       return { erro: "Já existe um agendamento nesse horário." };
     }
@@ -69,9 +78,9 @@ export async function novoAgendamento(_: Resposta, dados: FormData): Promise<Res
 
 export async function cadastrarCliente(_: Resposta, dados: FormData): Promise<Resposta> {
   return comoAdmin(async () => {
-    const nome = texto(dados, "nome", 60);
-    const telefone = lerTelefone(texto(dados, "telefone"));
-    if (!nome || !telefone) return { erro: "Informe nome e WhatsApp com DDD." };
+    const nome = lerNome(texto(dados, "nome", 60));
+    const telefone = lerCelular(texto(dados, "telefone"));
+    if (!nome || !telefone) return { erro: "Informe o nome (só letras) e um celular com DDD." };
     if (!(await fidelidade.cadastrar(nome, telefone))) return { erro: "Esse número já tem cartão." };
     return { ok: "Cliente cadastrado." };
   });
@@ -103,7 +112,7 @@ export async function salvarServico(_: Resposta, dados: FormData): Promise<Respo
     const nome = texto(dados, "nome", 60);
     const descricao = texto(dados, "descricao", 200);
     const preco = lerDinheiro(texto(dados, "preco"));
-    if (!nome) return { erro: "Dê um nome ao serviço." };
+    if (!/\p{L}/u.test(nome)) return { erro: "Dê um nome ao serviço." };
     if (!preco) return { erro: "Informe um preço maior que zero, por exemplo 35,00." };
     if (dados.get("id")) {
       await executar("UPDATE servicos SET nome = ?, descricao = ?, preco = ?, ativo = ? WHERE id = ?", [
@@ -165,6 +174,7 @@ export async function mexerFolga(_: Resposta, dados: FormData): Promise<Resposta
       await executar("DELETE FROM folgas WHERE data = ?", [data]);
       return;
     }
+    if (!dataFutura(data)) return { erro: "Escolha uma data de hoje em diante." };
     await executar("INSERT OR IGNORE INTO folgas (data) VALUES (?)", [data]);
     return { ok: "Dia fechado. Agendamentos já feitos nessa data continuam na agenda." };
   });
@@ -179,11 +189,11 @@ export async function salvarAjustes(_: Resposta, dados: FormData): Promise<Respo
     const pix_tipo = texto(dados, "pix_tipo") as TipoChave;
     const pix_chave = normalizarChave(pix_tipo, texto(dados, "pix_chave"));
     const pix_nome = texto(dados, "pix_nome", 25);
-    const pix_cidade = texto(dados, "pix_cidade", 15);
+    const pix_cidade = lerNome(texto(dados, "pix_cidade", 15));
     if (!nome_barbearia) return { erro: "Informe o nome da barbearia." };
     if (!whatsapp) return { erro: "WhatsApp inválido. Use DDD + número." };
     if (!pix_chave) return { erro: "A chave Pix não confere com o tipo escolhido." };
-    if (!pix_nome || !pix_cidade) return { erro: "Informe o nome do recebedor e a cidade." };
+    if (!/\p{L}/u.test(pix_nome) || !pix_cidade) return { erro: "Informe o nome do recebedor e a cidade." };
     await gravarConfig({ nome_barbearia, whatsapp, pix_tipo, pix_chave, pix_nome, pix_cidade });
     return { ok: "Ajustes salvos. Faça o teste do Pix abaixo." };
   });

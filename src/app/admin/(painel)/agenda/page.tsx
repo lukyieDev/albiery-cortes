@@ -1,11 +1,14 @@
 import { ActionForm } from "@/components/ActionForm";
+import { Campo } from "@/components/Campo";
 import { AutoAtualizar } from "@/components/Atualizacao";
+import { Icone } from "@/components/Icones";
+import { Quando } from "@/components/Quando";
 import { servicosAtivos, type Agendamento } from "@/lib/agenda";
 import { exigirAdmin } from "@/lib/auth";
 import { consultar } from "@/lib/db";
 import { dinheiro, linkWhatsApp, telefone } from "@/lib/formato";
-import { agora, dataLonga, hora } from "@/lib/tempo";
-import { cancelarAgendamento, novoAgendamento } from "../../actions";
+import { agora, dataLonga, hora, somarDias } from "@/lib/tempo";
+import { cancelarAgendamento, finalizarAgendamento, novoAgendamento } from "../../actions";
 
 export default async function Agenda() {
   await exigirAdmin();
@@ -22,10 +25,10 @@ export default async function Agenda() {
       <h1>Agenda</h1>
 
       <details className="cartao">
-        <summary>+ Marcar um horário manualmente</summary>
+        <summary>Marcar um horário manualmente</summary>
         <ActionForm acao={novoAgendamento} limpar>
-          <label>Nome<input name="nome" required maxLength={60} /></label>
-          <label>WhatsApp<input name="telefone" type="tel" required /></label>
+          <label>Nome<Campo name="nome" mascara="nome" required /></label>
+          <label>WhatsApp<Campo name="telefone" mascara="celular" required /></label>
           <label>
             Serviço
             <select name="servico" required>
@@ -34,13 +37,18 @@ export default async function Agenda() {
               ))}
             </select>
           </label>
-          <label>Data<input name="data" type="date" min={hoje} defaultValue={hoje} required /></label>
+          <label>Data<input name="data" type="date" min={hoje} max={somarDias(hoje, 365)} defaultValue={hoje} required /></label>
           <label>Hora<input name="hora" type="time" required /></label>
           <button className="botao primario cheio">Marcar</button>
         </ActionForm>
       </details>
 
-      {datas.length === 0 && <p className="vazio">Nenhum horário marcado.</p>}
+      {datas.length === 0 && (
+        <div className="vazio">
+          <Icone nome="agenda" tamanho={34} />
+          Nenhum horário marcado.
+        </div>
+      )}
 
       {datas.map((data) => (
         <section key={data}>
@@ -48,20 +56,38 @@ export default async function Agenda() {
           {agendados
             .filter((a) => a.data === data)
             .map((a) => (
-              <article key={a.id} className="cartao">
-                <div className="linha">
-                  <h3>{hora(a.inicio)} · {a.cliente_nome}</h3>
-                  <span className="etiqueta ok">Agendado</span>
+              <article key={a.id} className="cartao compromisso">
+                <Quando inicio={a.inicio} />
+                <div className="corpo">
+                  <div className="linha">
+                    <h3>{a.cliente_nome}</h3>
+                    <span className="etiqueta ok">Agendado</span>
+                  </div>
+                  <p>
+                    {a.servico_nome} · <strong>{a.gratis ? "Corte grátis" : dinheiro(a.preco)}</strong>
+                    <br />
+                    <a className="suave" href={linkWhatsApp(a.telefone, "")} target="_blank" rel="noopener noreferrer">
+                      {telefone(a.telefone)}
+                    </a>
+                  </p>
+                  <div className="acoes">
+                    <ActionForm
+                      acao={finalizarAgendamento}
+                      confirmar={
+                        a.data > hoje
+                          ? `Este horário é só em ${dataLonga(a.data)}. Finalizar o corte de ${a.cliente_nome} mesmo assim?`
+                          : `Finalizar o corte de ${a.cliente_nome}?`
+                      }
+                    >
+                      <input type="hidden" name="id" value={a.id} />
+                      <button className="botao pequeno primario">Finalizar</button>
+                    </ActionForm>
+                    <ActionForm acao={cancelarAgendamento} confirmar={`Cancelar o horário de ${a.cliente_nome} às ${hora(a.inicio)}?`}>
+                      <input type="hidden" name="id" value={a.id} />
+                      <button className="botao pequeno perigo">Cancelar</button>
+                    </ActionForm>
+                  </div>
                 </div>
-                <p>
-                  {a.servico_nome} · {a.gratis ? "Corte grátis 🎁" : dinheiro(a.preco)}
-                  <br />
-                  <a href={linkWhatsApp(a.telefone, "")} target="_blank" rel="noopener noreferrer">{telefone(a.telefone)}</a>
-                </p>
-                <ActionForm acao={cancelarAgendamento} confirmar={`Cancelar o horário de ${a.cliente_nome}?`}>
-                  <input type="hidden" name="id" value={a.id} />
-                  <button className="botao pequeno perigo">Cancelar</button>
-                </ActionForm>
               </article>
             ))}
         </section>

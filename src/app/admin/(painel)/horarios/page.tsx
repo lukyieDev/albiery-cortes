@@ -1,9 +1,10 @@
 import { ActionForm } from "@/components/ActionForm";
+import { Campo } from "@/components/Campo";
 import type { Expediente } from "@/lib/agenda";
 import { exigirAdmin } from "@/lib/auth";
 import { lerConfig } from "@/lib/config";
 import { consultar } from "@/lib/db";
-import { DIAS_SEMANA, agora, dataLonga, hora } from "@/lib/tempo";
+import { DIAS_SEMANA, agora, dataLonga, hora, somarDias } from "@/lib/tempo";
 import { mexerFolga, salvarHorarios } from "../../actions";
 
 const INTERVALOS = [
@@ -51,11 +52,11 @@ export default async function Horarios() {
         </label>
         <label>
           Tempo para o cliente pagar (minutos)
-          <input type="number" name="reserva_minutos" min={5} max={1440} defaultValue={config.reserva_minutos} required />
+          <Campo name="reserva_minutos" mascara="inteiro" min={5} max={1440} defaultValue={config.reserva_minutos} required />
         </label>
         <label>
           Clientes podem agendar com até quantos dias de antecedência
-          <input type="number" name="dias_antecedencia" min={1} max={60} defaultValue={config.dias_antecedencia} required />
+          <Campo name="dias_antecedencia" mascara="inteiro" min={1} max={60} defaultValue={config.dias_antecedencia} required />
         </label>
         <button className="botao primario cheio">Salvar horários</button>
       </ActionForm>
@@ -63,7 +64,7 @@ export default async function Horarios() {
       <h2>Folgas e feriados</h2>
       <div className="cartao">
         <ActionForm acao={mexerFolga} limpar>
-          <label>Fechar em<input type="date" name="data" min={hoje} required /></label>
+          <label>Fechar em<input type="date" name="data" min={hoje} max={somarDias(hoje, 365)} required /></label>
           <button className="botao cheio">Fechar este dia</button>
         </ActionForm>
       </div>

@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { ActionForm } from "@/components/ActionForm";
 import { AutoAtualizar } from "@/components/Atualizacao";
+import { Icone } from "@/components/Icones";
+import { Quando } from "@/components/Quando";
 import { servicosAtivos, type Agendamento } from "@/lib/agenda";
 import { exigirAdmin } from "@/lib/auth";
 import { lerConfig, pixConfigurado } from "@/lib/config";
 import { consultar } from "@/lib/db";
 import { dinheiro, linkWhatsApp, telefone } from "@/lib/formato";
-import { dataLonga, hora } from "@/lib/tempo";
 import { decidirPendente } from "../actions";
 
 export default async function Pendentes() {
@@ -44,36 +45,46 @@ export default async function Pendentes() {
         </div>
       )}
 
-      {pendentes.length === 0 && <p className="vazio">Nenhum agendamento aguardando pagamento.</p>}
+      {pendentes.length === 0 && (
+        <div className="vazio">
+          <Icone nome="certo" tamanho={34} />
+          Nenhum agendamento aguardando pagamento.
+        </div>
+      )}
 
       {pendentes.map((a) => (
-        <article key={a.id} className="cartao">
-          <div className="linha">
-            <h3>{a.cliente_nome}</h3>
+        <article key={a.id} className="cartao compromisso">
+          <Quando inicio={a.inicio} data={a.data} />
+          <div className="corpo">
             {a.expira_em > agoraMs ? (
-              <span className="etiqueta">Aguardando · {Math.ceil((a.expira_em - agoraMs) / 60_000)} min</span>
+              <span className="etiqueta ouro">Aguardando · {Math.ceil((a.expira_em - agoraMs) / 60_000)} min</span>
             ) : (
               <span className="etiqueta erro">Prazo vencido</span>
             )}
+            <h3>{a.cliente_nome}</h3>
+            <p>
+              {a.servico_nome} · <strong>{dinheiro(a.preco)}</strong>
+              <br />
+              <a className="suave" href={linkWhatsApp(a.telefone, "")} target="_blank" rel="noopener noreferrer">
+                {telefone(a.telefone)}
+              </a>
+            </p>
+            {Boolean(a.cortes_gratis) && (
+              <p className="aviso ok">
+                <Icone nome="presente" /> Este cliente tem corte grátis disponível.
+              </p>
+            )}
+            <ActionForm acao={decidirPendente}>
+              <input type="hidden" name="id" value={a.id} />
+              <div className="acoes">
+                <button className="botao primario" name="acao" value="confirmar">Confirmar pagamento</button>
+                {Boolean(a.cortes_gratis) && (
+                  <button className="botao" name="acao" value="gratis">Usar corte grátis</button>
+                )}
+                <button className="botao perigo" name="acao" value="recusar">Recusar</button>
+              </div>
+            </ActionForm>
           </div>
-          <p>
-            <strong>{dataLonga(a.data)} às {hora(a.inicio)}</strong>
-            <br />
-            {a.servico_nome} · {dinheiro(a.preco)}
-            <br />
-            <a href={linkWhatsApp(a.telefone, "")} target="_blank" rel="noopener noreferrer">{telefone(a.telefone)}</a>
-          </p>
-          {Boolean(a.cortes_gratis) && <p className="aviso ok">🎁 Este cliente tem corte grátis disponível.</p>}
-          <ActionForm acao={decidirPendente}>
-            <input type="hidden" name="id" value={a.id} />
-            <div className="acoes">
-              <button className="botao primario" name="acao" value="confirmar">Confirmar pagamento</button>
-              {Boolean(a.cortes_gratis) && (
-                <button className="botao" name="acao" value="gratis">Usar corte grátis</button>
-              )}
-              <button className="botao perigo" name="acao" value="recusar">Recusar</button>
-            </div>
-          </ActionForm>
         </article>
       ))}
     </>

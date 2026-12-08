@@ -1,4 +1,5 @@
 import { ActionForm } from "@/components/ActionForm";
+import { Campo } from "@/components/Campo";
 import { Carimbos } from "@/components/Cartao";
 import { exigirAdmin } from "@/lib/auth";
 import { CORTES_PARA_GANHAR, listarClientes } from "@/lib/fidelidade";
@@ -20,10 +21,10 @@ export default async function CartoesFidelidade({ searchParams }: { searchParams
       <p className="suave">Com {CORTES_PARA_GANHAR} cortes o cliente ganha 1 grátis e o cartão recomeça.</p>
 
       <details className="cartao">
-        <summary>+ Cadastrar cliente</summary>
+        <summary>Cadastrar cliente</summary>
         <ActionForm acao={cadastrarCliente} limpar>
-          <label>Nome<input name="nome" required maxLength={60} /></label>
-          <label>WhatsApp (com DDD)<input name="telefone" type="tel" required /></label>
+          <label>Nome<Campo name="nome" mascara="nome" required /></label>
+          <label>WhatsApp (com DDD)<Campo name="telefone" mascara="celular" required /></label>
           <button className="botao primario cheio">Cadastrar</button>
         </ActionForm>
       </details>
@@ -31,7 +32,7 @@ export default async function CartoesFidelidade({ searchParams }: { searchParams
       <form role="search">
         <label>
           Buscar por nome ou telefone
-          <input name="busca" type="search" defaultValue={busca} placeholder="Digite e aperte Enter" />
+          <input name="busca" type="search" defaultValue={busca} maxLength={60} placeholder="Digite e aperte Enter" />
         </label>
       </form>
 
@@ -45,7 +46,7 @@ export default async function CartoesFidelidade({ searchParams }: { searchParams
               <h3>{c.nome}</h3>
               <span className="suave">{telefone(c.telefone)} · {c.total} corte(s) no total</span>
             </div>
-            {c.gratis > 0 && <span className="etiqueta ok">🎁 {c.gratis} grátis</span>}
+            {c.gratis > 0 && <span className="etiqueta ouro">{c.gratis} grátis</span>}
           </div>
           <Carimbos marcados={c.carimbos} total={CORTES_PARA_GANHAR} />
           <ActionForm acao={mexerCartao}>

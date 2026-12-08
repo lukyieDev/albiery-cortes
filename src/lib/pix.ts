@@ -1,6 +1,22 @@
 // Gera o "Pix Copia e Cola" (BR Code, padrão do Banco Central) com o valor já preenchido.
 export type TipoChave = "celular" | "cpf" | "cnpj" | "email" | "aleatoria";
 
+/** Confere os dois dígitos verificadores de CPF e CNPJ. */
+function verificadoresCertos(documento: string, pesoMaximo: number): boolean {
+  if (/^(.)\1+$/.test(documento)) return false;
+  const digito = (base: string) => {
+    let soma = 0;
+    for (let i = base.length - 1, peso = 2; i >= 0; i--, peso = peso === pesoMaximo ? 2 : peso + 1) {
+      soma += (base.charCodeAt(i) - 48) * peso; // vale também para o CNPJ com letras
+    }
+    const resto = soma % 11;
+    return resto < 2 ? 0 : 11 - resto;
+  };
+  const base = documento.slice(0, -2);
+  const primeiro = digito(base);
+  return documento.slice(-2) === `${primeiro}${digito(base + primeiro)}`;
+}
+
 /** Ajusta a chave para o formato que os bancos esperam. Retorna null se inválida. */
 export function normalizarChave(tipo: TipoChave, chave: string): string | null {
   const texto = chave.trim();
@@ -11,9 +27,11 @@ export function normalizarChave(tipo: TipoChave, chave: string): string | null {
       return local.length === 11 ? `+55${local}` : null;
     }
     case "cpf":
-      return digitos.length === 11 ? digitos : null;
-    case "cnpj":
-      return digitos.length === 14 ? digitos : null;
+      return digitos.length === 11 && verificadoresCertos(digitos, 11) ? digitos : null;
+    case "cnpj": {
+      const cnpj = texto.toUpperCase().replace(/[^A-Z0-9]/g, "");
+      return /^[A-Z0-9]{12}\d{2}$/.test(cnpj) && verificadoresCertos(cnpj, 9) ? cnpj : null;
+    }
     case "email":
       return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(texto) && texto.length <= 77 ? texto.toLowerCase() : null;
     case "aleatoria":
