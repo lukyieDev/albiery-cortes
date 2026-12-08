@@ -31,6 +31,7 @@ body {
   font-size: 16px;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
 }
 
 a { color: inherit; }
@@ -93,9 +94,22 @@ input, select, textarea {
   background: var(--branco);
   color: var(--tinta);
   font: inherit;
+  /* Abaixo de 16px o iPhone dá zoom sozinho ao tocar no campo e a tela sai do lugar. */
+  font-size: 16px;
   font-weight: 500;
+  min-width: 0;
+  max-width: 100%;
   transition: border-color 0.15s, box-shadow 0.15s;
 }
+/* O Safari do iPhone desenha data e hora com largura própria e estoura a coluna. */
+input[type="date"], input[type="time"] {
+  -webkit-appearance: none;
+  appearance: none;
+  min-height: 52px;
+  line-height: 1.5;
+}
+input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-date-and-time-value { margin: 0; text-align: left; min-height: 1.5em; }
+input[type="search"] { -webkit-appearance: none; appearance: none; }
 input::placeholder, textarea::placeholder { color: #a9a59e; }
 input:focus, select:focus, textarea:focus { outline: none; border-color: var(--ouro); box-shadow: 0 0 0 3px rgb(201 162 75 / 22%); }
 textarea { resize: vertical; }
@@ -274,7 +288,7 @@ details.cartao[open] > summary::after { content: "−"; }
 .barra .botao { background: transparent; border-color: rgb(229 228 226 / 25%); color: var(--prata); }
 .barra .botao:hover { border-color: var(--ouro); }
 
-.abas { max-width: 760px; margin: 0 auto; padding: 14px 18px 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+.abas { max-width: 760px; margin: 0 auto; padding: 14px 18px 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
 .abas a {
   position: relative;
   display: flex;
@@ -306,9 +320,14 @@ details.cartao[open] > summary::after { content: "−"; }
   .compromisso .acoes .botao { flex: 1 1 100%; }
 }
 
-.dia-expediente { display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: 8px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--prata); }
-.dia-expediente input[type="time"] { margin-top: 0; padding: 10px 8px; }
+.dia-expediente { display: grid; grid-template-columns: 1.1fr minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--prata); }
+.dia-expediente input[type="time"] { margin-top: 0; padding: 10px 12px; }
 .dia-expediente label { margin: 0; }
+@media (max-width: 480px) {
+  /* No celular o dia fica em cima e os dois horários dividem a linha de baixo. */
+  .dia-expediente { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 14px 0; }
+  .dia-expediente label { grid-column: 1 / -1; }
+}
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
